@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Work Tracker System</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0a0e16;
+            --bg-card: #141820;
+            --bg-input: #1a1f2e;
+            --accent: #00d4ff;
+            --accent-glow: rgba(0, 212, 255, 0.3);
+            --text: #e8eaed;
+            --text-dim: #9ca3af;
+            --border: #2a3142;
+            --success: #00ff88;
+            --warning: #ffd700;
+            --danger: #ff4757;
+            --overtime: #ff6b9d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(0, 212, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 71, 87, 0.05) 0%, transparent 50%);
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            margin-bottom: 3rem;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 3rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--success) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-dim);
+            font-weight: 300;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--border);
+            animation: fadeIn 0.6s ease-out 0.2s both;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .tab {
+            padding: 1rem 2rem;
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .tab:hover {
+            color: var(--accent);
+        }
+
+        .tab.active {
+            color: var(--accent);
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--accent);
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .tab-content {
+            display: none;
+            animation: slideUp 0.4s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 30px rgba(0, 212, 255, 0.1);
+        }
+
+        .card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card h2::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(180deg, var(--accent), var(--success));
+            border-radius: 2px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        input, textarea, select {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem;
+            color: var(--text);
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        button {
+            background: linear-gradient(135deg, var(--accent) 0%, #0099cc 100%);
+            color: var(--bg-dark);
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px var(--accent-glow);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--bg-input) 0%, var(--bg-card) 100%);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+        }
+
+        .stat-card.overtime::before {
+            background: linear-gradient(90deg, var(--overtime), var(--warning));
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .stat-value.overtime-value {
+            color: var(--overtime);
+        }
+
+        .stat-unit {
+            font-size: 1rem;
+            color: var(--text-dim);
+            margin-left: 0.25rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            overflow-x: auto;
+            display: block;
+        }
+
+        thead {
+            background: var(--bg-input);
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        tbody {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+            color: var(--text-dim);
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tbody tr {
+            transition: all 0.3s ease;
+        }
+
+        tbody tr:hover {
+            background: var(--bg-input);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .badge-success {
+            background: rgba(0, 255, 136, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .badge-overtime {
+            background: rgba(255, 107, 157, 0.2);
+            color: var(--overtime);
+            border: 1px solid var(--overtime);
+        }
+
+        .delete-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .delete-btn:hover {
+            background: #ff3747;
+            transform: scale(1.05);
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+        }
+
+        .chart-container {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .chart-container h3 {
+            margin-bottom: 1.5rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-dim);
+        }
+
+        .empty-state svg {
+            width: 120px;
+            height: 120px;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .subtitle {
+                font-size: 0.9rem;
+            }
+
+            .tabs {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+            }
+
+            .tabs::-webkit-scrollbar {
+                display: none;
+            }
+
+            .tab {
+                padding: 0.75rem 1rem;
+                font-size: 0.9rem;
+                white-space: nowrap;
+            }
+
+            .card {
+                padding: 1rem;
+                margin-bottom: 1rem;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 0.85rem;
+            }
+
+            th, td {
+                padding: 0.5rem 0.25rem;
+                font-size: 0.75rem;
+            }
+
+            .badge {
+                font-size: 0.7rem;
+                padding: 0.2rem 0.5rem;
+            }
+
+            .calisan-badge {
+                font-size: 0.7rem;
+                padding: 0.2rem 0.5rem;
+                margin-right: 0.25rem;
+                margin-bottom: 0.25rem;
+            }
+
+            button {
+                padding: 0.75rem 1rem;
+                font-size: 0.9rem;
+            }
+
+            .delete-btn {
+                padding: 0.4rem 0.6rem;
+                font-size: 0.75rem;
+            }
+
+            .stat-card {
+                padding: 1rem;
+            }
+
+            .stat-value {
+                font-size: 1.5rem;
+            }
+
+            .stat-unit {
+                font-size: 0.85rem;
+            }
+
+            .chart-container {
+                padding: 1rem;
+            }
+
+            .chart-container h3 {
+                font-size: 1rem;
+            }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .calisan-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--bg-input);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            border: 2px solid var(--border);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .calisan-checkbox:hover {
+            border-color: var(--accent);
+            background: var(--bg-card);
+        }
+
+        .calisan-checkbox input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: var(--accent);
+        }
+
+        .calisan-checkbox label {
+            margin: 0;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text);
+            text-transform: none;
+            letter-spacing: normal;
+        }
+
+        .calisan-checkbox input[type="checkbox"]:checked + label {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .calisan-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .calisan-card:hover {
+            border-color: var(--accent);
+            transform: translateX(5px);
+        }
+
+        .calisan-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .calisan-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--success));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--bg-dark);
+        }
+
+        .calisan-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .calisan-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: var(--bg-input);
+            border: 1px solid var(--accent);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: var(--accent);
+            margin-right: 0.5rem;
+        }
+
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+
+            body {
+                background: white !important;
+                color: black !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                font-family: Arial, sans-serif !important;
+            }
+
+            .container {
+                max-width: 100% !important;
+                padding: 0.4cm !important;
+            }
+            
+            /* Hide UI elements */
+            header,
+            .tabs, 
+            button, 
+            .tab, 
+            input, 
+            textarea, 
+            select, 
+            .delete-btn,
+            .card h2::before,
+            #kayit,
+            #liste,
+            #adresler {
+                display: none !important;
+            }
+
+            /* Show only reports tab */
+            #rapor {
+                display: block !important;
+            }
+
+            /* Cards */
+            .card {
+                background: white !important;
+                border: 1px solid #333 !important;
+                border-radius: 4px !important;
+                box-shadow: none !important;
+                page-break-inside: avoid !important;
+                margin-bottom: 0.4cm !important;
+                padding: 0.3cm !important;
+            }
+
+            .card h2 {
+                color: #000 !important;
+                font-size: 11pt !important;
+                font-weight: bold !important;
+                border-bottom: 1.5px solid #000 !important;
+                padding-bottom: 0.15cm !important;
+                margin-bottom: 0.3cm !important;
+                font-family: Arial, sans-serif !important;
+            }
+
+            /* Stats Grid - balanced 2x4 */
+            .stats-grid {
+                display: grid !important;
+                grid-template-columns: repeat(4, 1fr) !important;
+                gap: 0.25cm !important;
+                margin-bottom: 0.4cm !important;
+                page-break-after: avoid !important;
+            }
+            
+            .stat-card {
+                background: #fafafa !important;
+                border: 1.5px solid #555 !important;
+                border-radius: 4px !important;
+                padding: 0.25cm !important;
+                text-align: center !important;
+                page-break-inside: avoid !important;
+            }
+
+            .stat-card::before {
+                background: #000 !important;
+                height: 2px !important;
+            }
+
+            .stat-card.overtime {
+                border-color: #777 !important;
+                background: #fff5f5 !important;
+            }
+
+            .stat-label {
+                color: #444 !important;
+                font-size: 7pt !important;
+                margin-bottom: 0.1cm !important;
+                line-height: 1.2 !important;
+                font-weight: 600 !important;
+                text-transform: uppercase !important;
+                letter-spacing: 0.3px !important;
+            }
+
+            .stat-value {
+                color: #000 !important;
+                font-size: 14pt !important;
+                line-height: 1.1 !important;
+                font-weight: bold !important;
+                font-family: 'Courier New', monospace !important;
+            }
+
+            .stat-value.overtime-value {
+                color: #c00 !important;
+            }
+
+            .stat-unit {
+                color: #666 !important;
+                font-size: 8pt !important;
+            }
+
+            /* Charts Grid - 3 charts side by side */
+            .charts-grid {
+                display: grid !important;
+                grid-template-columns: repeat(3, 1fr) !important;
+                gap: 0.3cm !important;
+                page-break-before: avoid !important;
+                page-break-inside: avoid !important;
+            }
+            
+            .chart-container {
+                background: white !important;
+                border: 1.5px solid #333 !important;
+                border-radius: 4px !important;
+                padding: 0.25cm !important;
+                page-break-inside: avoid !important;
+            }
+
+            .chart-container h3 {
+                color: #000 !important;
+                font-size: 8pt !important;
+                margin-bottom: 0.2cm !important;
+                text-align: center !important;
+                border-bottom: 1px solid #ccc !important;
+                padding-bottom: 0.1cm !important;
+                font-weight: bold !important;
+            }
+
+            .chart-container canvas {
+                max-height: 3.5cm !important;
+                width: 100% !important;
+            }
+
+            /* Tables */
+            table {
+                border-collapse: collapse !important;
+                width: 100% !important;
+                font-size: 7.5pt !important;
+                font-family: Arial, sans-serif !important;
+            }
+            
+            thead {
+                background: #e8e8e8 !important;
+            }
+
+            th, td {
+                border: 1px solid #333 !important;
+                padding: 0.15cm !important;
+                color: black !important;
+                text-align: left !important;
+                line-height: 1.3 !important;
+            }
+
+            th {
+                font-weight: bold !important;
+                background: #d8d8d8 !important;
+                font-size: 7pt !important;
+            }
+
+            .badge {
+                border: 1px solid #333 !important;
+                color: black !important;
+                background: #f5f5f5 !important;
+                padding: 0.05cm 0.15cm !important;
+                border-radius: 3px !important;
+                font-size: 7pt !important;
+                display: inline-block !important;
+                white-space: nowrap !important;
+            }
+
+            .badge-overtime {
+                background: #ffe0e0 !important;
+                border-color: #c00 !important;
+                color: #c00 !important;
+                font-weight: 600 !important;
+            }
+            
+            .calisan-badge {
+                border: 1px solid #555 !important;
+                color: black !important;
+                background: #e8f4ff !important;
+                padding: 0.05cm 0.15cm !important;
+                margin-right: 0.1cm !important;
+                border-radius: 3px !important;
+                font-size: 7pt !important;
+                display: inline-block !important;
+            }
+
+            /* Hide filter section in print */
+            #rapor > .card:first-child {
+                display: none !important;
+            }
+
+            /* Make sure report content is visible */
+            #rapor {
+                display: block !important;
+                page-break-before: auto !important;
+            }
+
+            #rapor .stats-grid {
+                page-break-before: auto !important;
+                page-break-after: avoid !important;
+            }
+
+            #rapor .charts-grid {
+                page-break-before: auto !important;
+                margin-top: 0.4cm !important;
+            }
+
+            /* Empty state */
+            .empty-state {
+                text-align: center !important;
+                padding: 0.5cm !important;
+                color: #666 !important;
+                font-size: 9pt !important;
+            }
+
+            .empty-state h3 {
+                font-size: 11pt !important;
+                margin-bottom: 0.2cm !important;
+            }
+
+            .empty-state svg {
+                display: none !important;
+            }
+
+            /* Print header styling */
+            #printHeader {
+                border-bottom: 2px solid #000 !important;
+                margin-bottom: 0.4cm !important;
+                padding: 0.2cm 0.4cm !important;
+            }
+
+            #printHeader .print-title {
+                font-size: 14pt !important;
+                font-weight: bold !important;
+                margin-bottom: 0.1cm !important;
+                color: #000 !important;
+            }
+
+            #printHeader .print-date {
+                font-size: 8pt !important;
+                color: #666 !important;
+            }
+
+            #printHeader .print-range {
+                font-size: 9pt !important;
+                color: #000 !important;
+                font-weight: 600 !important;
+                margin-top: 0.1cm !important;
+            }
+
+            /* Force page breaks */
+            @page {
+                margin: 0.5cm;
+                size: A4 portrait;
+            }
+
+            /* Ensure everything fits on one page */
+            #rapor {
+                max-height: 26cm !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚡ WORK TRACKER</h1>
+            <p class="subtitle">Track your daily work and view your reports</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('kayit')">📝 New Entry</button>
+            <button class="tab" onclick="switchTab('liste')">📋 Records</button>
+            <button class="tab" onclick="switchTab('rapor')">📊 Reports</button>
+            <button class="tab" onclick="switchTab('adresler')">📍 Locations</button>
+        </div>
+
+        <!-- NEW ENTRY -->
+        <div id="kayit" class="tab-content active">
+            <div class="card">
+                <h2>Add New Work Entry</h2>
+                <form id="isForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Date</label>
+                            <input type="date" id="tarih" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Start Time</label>
+                            <input type="time" id="baslangic" required>
+                        </div>
+                        <div class="form-group">
+                            <label>End Time</label>
+                            <input type="time" id="bitis" required>
+                        </div>
+                        <div class="form-group">
+                            <label>📍 Location</label>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <input type="text" id="adres" list="adresListesi" placeholder="Type or select location" required style="flex: 1;">
+                                <button type="button" onclick="adresFavoriEkle()" style="padding: 0.75rem 1rem; font-size: 0.9rem;">⭐</button>
+                            </div>
+                            <datalist id="adresListesi"></datalist>
+                        </div>
+                        <div class="form-group">
+                            <label>🔧 Job Type</label>
+                            <select id="isTipi" required>
+                                <option value="New Installation">🆕 New Installation</option>
+                                <option value="Maintenance">👁️ Maintenance/Inspection</option>
+                                <option value="Repair">🔧 Repair/Fix</option>
+                                <option value="Update">⬆️ Update</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Cameras</label>
+                            <input type="number" id="kamera" min="0" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>Access Points</label>
+                            <input type="number" id="accesspoint" min="0" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>Switches</label>
+                            <input type="number" id="switch" min="0" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>Cable (meters)</label>
+                            <input type="number" id="kablo" min="0" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>💻 Software Work</label>
+                            <input type="text" id="software" placeholder="e.g. NVR setup, firmware update">
+                        </div>
+                        <div class="form-group">
+                            <label>🔩 Hardware Work</label>
+                            <input type="text" id="hardware" placeholder="e.g. Switch replacement, camera mount">
+                        </div>
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label>👥 Team Members (comma separated)</label>
+                            <input type="text" id="calisanlar" placeholder="e.g. John, Sarah, Mike" style="width: 100%;">
+                            <small style="color: var(--text-dim); margin-top: 0.5rem; display: block;">Enter team member names separated by commas</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Notes</label>
+                            <textarea id="notlar" placeholder="Enter job details here..."></textarea>
+                        </div>
+                    </div>
+                    <input type="hidden" id="editId" value="">
+                    <button type="submit" id="kaydetBtn">✓ SAVE</button>
+                    <button type="button" id="iptalBtn" onclick="formuSifirla()" style="display: none; background: var(--danger); margin-left: 1rem;">✗ CANCEL</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- RECORDS LIST -->
+        <div id="liste" class="tab-content">
+            <div class="card">
+                <h2>All Records</h2>
+                <div id="kayitlarListesi"></div>
+            </div>
+        </div>
+
+        <!-- REPORTS -->
+        <div id="rapor" class="tab-content">
+            <div class="card" style="margin-bottom: 2rem;">
+                <h2>Report Filters</h2>
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+                    <div class="form-group" style="flex: 1; min-width: 200px;">
+                        <label>Start Date</label>
+                        <input type="date" id="filtreBaslangic">
+                    </div>
+                    <div class="form-group" style="flex: 1; min-width: 200px;">
+                        <label>End Date</label>
+                        <input type="date" id="filtreBitis">
+                    </div>
+                    <button onclick="hizliFiltre('bugun')" style="padding: 0.75rem 1.5rem;">Today</button>
+                    <button onclick="hizliFiltre('bu-hafta')" style="padding: 0.75rem 1.5rem;">This Week</button>
+                    <button onclick="hizliFiltre('bu-ay')" style="padding: 0.75rem 1.5rem;">This Month</button>
+                    <button onclick="hizliFiltre('tumu')" style="padding: 0.75rem 1.5rem; background: var(--success);">All</button>
+                    <button onclick="raporPaylas()" style="padding: 0.75rem 1.5rem; background: linear-gradient(135deg, #ffd700, #ff8c00);">📤 Print/Share</button>
+                </div>
+            </div>
+            <div class="stats-grid" id="statsGrid"></div>
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <h3>Equipment Distribution</h3>
+                    <canvas id="ekipmanChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Daily Work Hours</h3>
+                    <canvas id="saatChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Overtime Hours</h3>
+                    <canvas id="overtimeChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- FAVORITE LOCATIONS -->
+        <div id="adresler" class="tab-content">
+            <div class="card">
+                <h2>Favorite Locations</h2>
+                <div id="adresFavoriListesi"></div>
+                <div style="margin-top: 2rem;">
+                    <h3 style="margin-bottom: 1rem;">Add New Location</h3>
+                    <div style="display: flex; gap: 1rem; align-items: flex-end;">
+                        <div class="form-group" style="flex: 1;">
+                            <label>Location</label>
+                            <input type="text" id="yeniAdres" placeholder="e.g. Main Office, Factory Building A">
+                        </div>
+                        <button onclick="adresFavoriManuelEkle()" style="height: fit-content;">➕ ADD</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let kayitlar = JSON.parse(localStorage.getItem('isKayitlari')) || [];
+        let adresFavoriler = JSON.parse(localStorage.getItem('adresFavoriler')) || [];
+        let filtreBaslangic = null;
+        let filtreBitis = null;
+        let ekipmanChart, saatChart, overtimeChart;
+
+        const OVERTIME_START = 17; // 5 PM (17:00)
+
+        // Format time to AM/PM
+        function formatTime(time24) {
+            if (!time24) return '';
+            const [hours, minutes] = time24.split(':').map(Number);
+            const period = hours >= 12 ? 'PM' : 'AM';
+            const hours12 = hours % 12 || 12;
+            return `${hours12}:${minutes.toString().padStart(2, '0')} ${period}`;
+        }
+
+        // Format hours to "Xh Ym" format
+        function formatSure(hours) {
+            if (!hours || hours === 0) return '0h 0m';
+            const h = Math.floor(hours);
+            const m = Math.round((hours - h) * 60);
+            if (m === 0) return `${h}h`;
+            return `${h}h ${m}m`;
+        }
+
+        // Calculate overtime hours
+        function hesaplaOvertime(baslangic, bitis) {
+            const [startH, startM] = baslangic.split(':').map(Number);
+            const [endH, endM] = bitis.split(':').map(Number);
+            
+            const startMinutes = startH * 60 + startM;
+            const endMinutes = endH * 60 + endM;
+            const overtimeStartMinutes = OVERTIME_START * 60;
+            
+            if (endMinutes <= overtimeStartMinutes) {
+                return 0; // No overtime
+            }
+            
+            if (startMinutes >= overtimeStartMinutes) {
+                // All work is overtime
+                return (endMinutes - startMinutes) / 60;
+            }
+            
+            // Partial overtime
+            return (endMinutes - overtimeStartMinutes) / 60;
+        }
+
+        // Page load
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('tarih').valueAsDate = new Date();
+            
+            listeyiGuncelle();
+            raporGuncelle();
+            adresFavoriListesiniGuncelle();
+            adresFavoriDoldur();
+            
+            document.getElementById('isForm').addEventListener('submit', formSubmit);
+            
+            document.getElementById('yeniAdres').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    adresFavoriManuelEkle();
+                }
+            });
+            
+            document.getElementById('filtreBaslangic').addEventListener('change', function() {
+                filtreBaslangic = this.value;
+                raporGuncelle();
+            });
+            
+            document.getElementById('filtreBitis').addEventListener('change', function() {
+                filtreBitis = this.value;
+                raporGuncelle();
+            });
+        });
+
+        function getGunAdi(tarih) {
+            const gunler = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            return gunler[new Date(tarih).getDay()];
+        }
+
+        function formSubmit(e) {
+            e.preventDefault();
+            
+            const baslangic = document.getElementById('baslangic').value;
+            const bitis = document.getElementById('bitis').value;
+            const sure = hesaplaSure(baslangic, bitis);
+            const overtime = hesaplaOvertime(baslangic, bitis);
+            
+            // Get team members from comma-separated input
+            const calisanlarInput = document.getElementById('calisanlar').value;
+            const secilenCalisanlar = calisanlarInput 
+                ? calisanlarInput.split(',').map(c => c.trim()).filter(c => c.length > 0)
+                : [];
+            
+            const editId = document.getElementById('editId').value;
+            
+            const kayit = {
+                id: editId ? parseInt(editId) : Date.now(),
+                tarih: document.getElementById('tarih').value,
+                baslangic: baslangic,
+                bitis: bitis,
+                sure: sure,
+                overtime: overtime,
+                isTipi: document.getElementById('isTipi').value,
+                kamera: parseInt(document.getElementById('kamera').value) || 0,
+                accesspoint: parseInt(document.getElementById('accesspoint').value) || 0,
+                switch: parseInt(document.getElementById('switch').value) || 0,
+                kablo: parseInt(document.getElementById('kablo').value) || 0,
+                software: document.getElementById('software').value,
+                hardware: document.getElementById('hardware').value,
+                adres: document.getElementById('adres').value,
+                calisanlar: secilenCalisanlar,
+                notlar: document.getElementById('notlar').value
+            };
+            
+            if (editId) {
+                const index = kayitlar.findIndex(k => k.id === parseInt(editId));
+                if (index !== -1) {
+                    kayitlar[index] = kayit;
+                }
+            } else {
+                kayitlar.push(kayit);
+            }
+            
+            localStorage.setItem('isKayitlari', JSON.stringify(kayitlar));
+            
+            formuSifirla();
+            
+            const btn = document.getElementById('kaydetBtn');
+            const metin = editId ? '✓ UPDATED!' : '✓ SAVED!';
+            btn.textContent = metin;
+            btn.style.background = 'var(--success)';
+            setTimeout(() => {
+                btn.textContent = '✓ SAVE';
+                btn.style.background = 'linear-gradient(135deg, var(--accent) 0%, #0099cc 100%)';
+            }, 2000);
+            
+            listeyiGuncelle();
+            raporGuncelle();
+        }
+
+        function hesaplaSure(baslangic, bitis) {
+            const [bH, bM] = baslangic.split(':').map(Number);
+            const [eH, eM] = bitis.split(':').map(Number);
+            const sure = ((eH * 60 + eM) - (bH * 60 + bM)) / 60;
+            return sure > 0 ? sure : 0;
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(tabName).classList.add('active');
+            
+            if (tabName === 'liste') {
+                listeyiGuncelle();
+            } else if (tabName === 'rapor') {
+                raporGuncelle();
+            } else if (tabName === 'adresler') {
+                adresFavoriListesiniGuncelle();
+            }
+        }
+
+        function filtrelenmisKayitlar() {
+            if (!filtreBaslangic && !filtreBitis) {
+                return kayitlar;
+            }
+            
+            return kayitlar.filter(kayit => {
+                const kayitTarih = new Date(kayit.tarih);
+                const baslangic = filtreBaslangic ? new Date(filtreBaslangic) : null;
+                const bitis = filtreBitis ? new Date(filtreBitis) : null;
+                
+                if (baslangic && kayitTarih < baslangic) return false;
+                if (bitis && kayitTarih > bitis) return false;
+                return true;
+            });
+        }
+
+        function listeyiGuncelle() {
+            const container = document.getElementById('kayitlarListesi');
+            
+            if (kayitlar.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"></path>
+                            <path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"></path>
+                        </svg>
+                        <h3>No records yet</h3>
+                        <p>Add your first entry</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const sortedKayitlar = [...kayitlar].sort((a, b) => new Date(b.tarih) - new Date(a.tarih));
+            
+            container.innerHTML = `
+                <div style="overflow-x: auto;">
+                <table style="min-width: 1200px;">
+                    <thead>
+                        <tr>
+                            <th style="width: 120px;">Date & Day</th>
+                            <th style="width: 120px;">Job Type</th>
+                            <th style="width: 150px;">Location</th>
+                            <th style="width: 150px;">Team</th>
+                            <th style="width: 120px;">Hours</th>
+                            <th style="width: 80px;">Regular</th>
+                            <th style="width: 80px;">Overtime</th>
+                            <th style="width: 70px;">Cam</th>
+                            <th style="width: 70px;">AP</th>
+                            <th style="width: 70px;">SW</th>
+                            <th style="width: 70px;">Cable</th>
+                            <th style="width: 150px;">SW/HW</th>
+                            <th style="width: 200px;">Notes</th>
+                            <th style="width: 180px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${sortedKayitlar.map(kayit => `
+                            <tr>
+                                <td>
+                                    <div>${new Date(kayit.tarih).toLocaleDateString('en-US')}</div>
+                                    <small style="color: var(--text-dim);">${getGunAdi(kayit.tarih)}</small>
+                                </td>
+                                <td><span class="badge badge-success">${kayit.isTipi || 'New Installation'}</span></td>
+                                <td><strong>📍 ${kayit.adres || '-'}</strong></td>
+                                <td>
+                                    ${kayit.calisanlar && kayit.calisanlar.length > 0 
+                                        ? kayit.calisanlar.map(c => `<span class="calisan-badge">${c}</span>`).join('')
+                                        : '-'
+                                    }
+                                </td>
+                                <td><span class="badge badge-success">${formatTime(kayit.baslangic)} - ${formatTime(kayit.bitis)}</span></td>
+                                <td>${formatSure((kayit.sure || 0) - (kayit.overtime || 0))}</td>
+                                <td>${kayit.overtime ? `<span class="badge badge-overtime">${formatSure(kayit.overtime)}</span>` : '0h'}</td>
+                                <td>${kayit.kamera}</td>
+                                <td>${kayit.accesspoint}</td>
+                                <td>${kayit.switch}</td>
+                                <td>${kayit.kablo}m</td>
+                                <td>
+                                    ${kayit.software ? `<div><small>💻 ${kayit.software}</small></div>` : ''}
+                                    ${kayit.hardware ? `<div><small>🔩 ${kayit.hardware}</small></div>` : ''}
+                                    ${!kayit.software && !kayit.hardware ? '-' : ''}
+                                </td>
+                                <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis;">${kayit.notlar || '-'}</td>
+                                <td>
+                                    <button onclick="kayitDuzenle(${kayit.id})" style="background: var(--warning); color: var(--bg-dark); border: none; padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600; margin-right: 0.5rem;">✏️ Edit</button>
+                                    <button class="delete-btn" onclick="sil(${kayit.id})">Delete</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+                </div>
+            `;
+        }
+
+        function sil(id) {
+            if (confirm('Are you sure you want to delete this record?')) {
+                kayitlar = kayitlar.filter(k => k.id !== id);
+                localStorage.setItem('isKayitlari', JSON.stringify(kayitlar));
+                listeyiGuncelle();
+                raporGuncelle();
+            }
+        }
+
+        function raporGuncelle() {
+            const filtreliKayitlar = filtrelenmisKayitlar();
+            
+            if (filtreliKayitlar.length === 0) {
+                document.getElementById('statsGrid').innerHTML = `
+                    <div class="empty-state" style="grid-column: 1/-1;">
+                        <svg fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"></path>
+                        </svg>
+                        <h3>No data in this date range</h3>
+                        <p>Select a different date range or add new records</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const stats = {
+                toplamSaat: filtreliKayitlar.reduce((sum, k) => sum + (k.sure || 0), 0),
+                toplamOvertime: filtreliKayitlar.reduce((sum, k) => sum + (k.overtime || 0), 0),
+                toplamKamera: filtreliKayitlar.reduce((sum, k) => sum + k.kamera, 0),
+                toplamAP: filtreliKayitlar.reduce((sum, k) => sum + k.accesspoint, 0),
+                toplamSwitch: filtreliKayitlar.reduce((sum, k) => sum + k.switch, 0),
+                toplamKablo: filtreliKayitlar.reduce((sum, k) => sum + k.kablo, 0),
+                kayitSayisi: filtreliKayitlar.length
+            };
+
+            const regularHours = stats.toplamSaat - stats.toplamOvertime;
+
+            document.getElementById('statsGrid').innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-label">Total Days</div>
+                    <div class="stat-value">${stats.kayitSayisi}<span class="stat-unit">days</span></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Hours</div>
+                    <div class="stat-value" style="font-size: 1.5rem;">${formatSure(stats.toplamSaat)}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Regular Hours</div>
+                    <div class="stat-value" style="font-size: 1.5rem;">${formatSure(regularHours)}</div>
+                </div>
+                <div class="stat-card overtime">
+                    <div class="stat-label">Overtime Hours</div>
+                    <div class="stat-value overtime-value" style="font-size: 1.5rem;">${formatSure(stats.toplamOvertime)}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Cameras</div>
+                    <div class="stat-value">${stats.toplamKamera}<span class="stat-unit">pcs</span></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Access Points</div>
+                    <div class="stat-value">${stats.toplamAP}<span class="stat-unit">pcs</span></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Switches</div>
+                    <div class="stat-value">${stats.toplamSwitch}<span class="stat-unit">pcs</span></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Cable Pulled</div>
+                    <div class="stat-value">${stats.toplamKablo}<span class="stat-unit">m</span></div>
+                </div>
+            `;
+
+            grafikOlustur(filtreliKayitlar);
+        }
+
+        function grafikOlustur(veri) {
+            const stats = {
+                toplamKamera: veri.reduce((sum, k) => sum + k.kamera, 0),
+                toplamAP: veri.reduce((sum, k) => sum + k.accesspoint, 0),
+                toplamSwitch: veri.reduce((sum, k) => sum + k.switch, 0)
+            };
+
+            // Equipment Chart
+            if (ekipmanChart) ekipmanChart.destroy();
+            const ctx1 = document.getElementById('ekipmanChart').getContext('2d');
+            ekipmanChart = new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Cameras', 'Access Points', 'Switches'],
+                    datasets: [{
+                        data: [stats.toplamKamera, stats.toplamAP, stats.toplamSwitch],
+                        backgroundColor: ['#00d4ff', '#00ff88', '#ffd700'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#e8eaed', font: { size: 12 } }
+                        }
+                    }
+                }
+            });
+
+            // Hours Chart
+            if (saatChart) saatChart.destroy();
+            const sonKayitlar = veri.slice(-10);
+            const ctx2 = document.getElementById('saatChart').getContext('2d');
+            saatChart = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: sonKayitlar.map(k => new Date(k.tarih).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
+                    datasets: [{
+                        label: 'Work Hours',
+                        data: sonKayitlar.map(k => k.sure || 0),
+                        backgroundColor: '#00d4ff',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e8eaed' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: '#9ca3af' },
+                            grid: { color: '#2a3142' }
+                        },
+                        x: {
+                            ticks: { color: '#9ca3af' },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+
+            // Overtime Chart
+            if (overtimeChart) overtimeChart.destroy();
+            const ctx3 = document.getElementById('overtimeChart').getContext('2d');
+            overtimeChart = new Chart(ctx3, {
+                type: 'bar',
+                data: {
+                    labels: sonKayitlar.map(k => new Date(k.tarih).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
+                    datasets: [
+                        {
+                            label: 'Regular Hours',
+                            data: sonKayitlar.map(k => (k.sure || 0) - (k.overtime || 0)),
+                            backgroundColor: '#00d4ff',
+                            borderRadius: 8
+                        },
+                        {
+                            label: 'Overtime Hours',
+                            data: sonKayitlar.map(k => k.overtime || 0),
+                            backgroundColor: '#ff6b9d',
+                            borderRadius: 8
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e8eaed' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: true,
+                            ticks: { color: '#9ca3af' },
+                            grid: { display: false }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            ticks: { color: '#9ca3af' },
+                            grid: { color: '#2a3142' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function hizliFiltre(tip) {
+            const bugun = new Date();
+            const filtreBasElement = document.getElementById('filtreBaslangic');
+            const filtreBitElement = document.getElementById('filtreBitis');
+            
+            if (tip === 'bugun') {
+                const tarih = bugun.toISOString().split('T')[0];
+                filtreBasElement.value = tarih;
+                filtreBitElement.value = tarih;
+                filtreBaslangic = tarih;
+                filtreBitis = tarih;
+            } else if (tip === 'bu-hafta') {
+                const haftaninBaslangici = new Date(bugun);
+                haftaninBaslangici.setDate(bugun.getDate() - bugun.getDay() + 1);
+                filtreBasElement.value = haftaninBaslangici.toISOString().split('T')[0];
+                filtreBitElement.value = bugun.toISOString().split('T')[0];
+                filtreBaslangic = haftaninBaslangici.toISOString().split('T')[0];
+                filtreBitis = bugun.toISOString().split('T')[0];
+            } else if (tip === 'bu-ay') {
+                const ayinBaslangici = new Date(bugun.getFullYear(), bugun.getMonth(), 1);
+                filtreBasElement.value = ayinBaslangici.toISOString().split('T')[0];
+                filtreBitElement.value = bugun.toISOString().split('T')[0];
+                filtreBaslangic = ayinBaslangici.toISOString().split('T')[0];
+                filtreBitis = bugun.toISOString().split('T')[0];
+            } else if (tip === 'tumu') {
+                filtreBasElement.value = '';
+                filtreBitElement.value = '';
+                filtreBaslangic = null;
+                filtreBitis = null;
+            }
+            
+            raporGuncelle();
+        }
+
+        function raporPaylas() {
+            // Switch to reports tab first to ensure charts are rendered
+            const raporTab = document.querySelector('.tab:nth-child(3)');
+            if (raporTab) {
+                raporTab.click();
+            }
+            
+            // Determine date range text
+            let dateRangeText = 'All Time';
+            if (filtreBaslangic && filtreBitis) {
+                const startDate = new Date(filtreBaslangic).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                const endDate = new Date(filtreBitis).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                dateRangeText = `${startDate} - ${endDate}`;
+            } else if (filtreBaslangic) {
+                const startDate = new Date(filtreBaslangic).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                dateRangeText = `From ${startDate}`;
+            } else if (filtreBitis) {
+                const endDate = new Date(filtreBitis).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                dateRangeText = `Until ${endDate}`;
+            }
+            
+            // Add print header with date
+            const printHeader = document.createElement('div');
+            printHeader.id = 'printHeader';
+            printHeader.style.display = 'none';
+            printHeader.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div class="print-title">Work Report</div>
+                        <div class="print-range">Period: ${dateRangeText}</div>
+                    </div>
+                    <div class="print-date">
+                        Generated: ${new Date().toLocaleDateString('en-US', { 
+                            year: 'numeric', 
+                            month: 'short', 
+                            day: 'numeric'
+                        })} at ${new Date().toLocaleTimeString('en-US', { 
+                            hour: '2-digit', 
+                            minute: '2-digit'
+                        })}
+                    </div>
+                </div>
+            `;
+            document.body.insertBefore(printHeader, document.body.firstChild);
+            
+            // Show header only in print
+            const style = document.createElement('style');
+            style.textContent = '@media print { #printHeader { display: block !important; } }';
+            document.head.appendChild(style);
+            
+            // Wait a bit for charts to render, then print
+            setTimeout(() => {
+                window.print();
+                
+                // Cleanup after print
+                setTimeout(() => {
+                    printHeader.remove();
+                    style.remove();
+                }, 1000);
+            }, 500);
+        }
+
+        function kayitDuzenle(id) {
+            const kayit = kayitlar.find(k => k.id === id);
+            if (!kayit) return;
+            
+            document.getElementById('tarih').value = kayit.tarih;
+            document.getElementById('baslangic').value = kayit.baslangic;
+            document.getElementById('bitis').value = kayit.bitis;
+            document.getElementById('isTipi').value = kayit.isTipi || 'New Installation';
+            document.getElementById('kamera').value = kayit.kamera;
+            document.getElementById('accesspoint').value = kayit.accesspoint;
+            document.getElementById('switch').value = kayit.switch;
+            document.getElementById('kablo').value = kayit.kablo;
+            document.getElementById('software').value = kayit.software || '';
+            document.getElementById('hardware').value = kayit.hardware || '';
+            document.getElementById('adres').value = kayit.adres;
+            document.getElementById('calisanlar').value = kayit.calisanlar ? kayit.calisanlar.join(', ') : '';
+            document.getElementById('notlar').value = kayit.notlar || '';
+            document.getElementById('editId').value = id;
+            
+            document.getElementById('kaydetBtn').textContent = '✓ UPDATE';
+            document.getElementById('iptalBtn').style.display = 'inline-block';
+            
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab')[0].classList.add('active');
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById('kayit').classList.add('active');
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function formuSifirla() {
+            document.getElementById('isForm').reset();
+            document.getElementById('tarih').valueAsDate = new Date();
+            document.getElementById('editId').value = '';
+            document.getElementById('kaydetBtn').textContent = '✓ SAVE';
+            document.getElementById('iptalBtn').style.display = 'none';
+        }
+
+        function adresFavoriDoldur() {
+            const datalist = document.getElementById('adresListesi');
+            datalist.innerHTML = adresFavoriler.map(adres => `<option value="${adres}">`).join('');
+        }
+
+        function adresFavoriEkle() {
+            const adres = document.getElementById('adres').value.trim();
+            if (!adres) {
+                alert('Please fill in the location field first!');
+                return;
+            }
+            
+            if (adresFavoriler.includes(adres)) {
+                alert('This location is already in favorites!');
+                return;
+            }
+            
+            adresFavoriler.push(adres);
+            localStorage.setItem('adresFavoriler', JSON.stringify(adresFavoriler));
+            adresFavoriDoldur();
+            adresFavoriListesiniGuncelle();
+            
+            const btn = event.target;
+            btn.textContent = '✓';
+            setTimeout(() => {
+                btn.textContent = '⭐';
+            }, 1000);
+        }
+
+        function adresFavoriManuelEkle() {
+            const input = document.getElementById('yeniAdres');
+            const adres = input.value.trim();
+            
+            if (!adres) {
+                alert('Please enter a location!');
+                return;
+            }
+            
+            if (adresFavoriler.includes(adres)) {
+                alert('This location already exists!');
+                return;
+            }
+            
+            adresFavoriler.push(adres);
+            localStorage.setItem('adresFavoriler', JSON.stringify(adresFavoriler));
+            
+            input.value = '';
+            adresFavoriDoldur();
+            adresFavoriListesiniGuncelle();
+        }
+
+        function adresFavoriSil(index) {
+            if (confirm(`Are you sure you want to delete "${adresFavoriler[index]}"?`)) {
+                adresFavoriler.splice(index, 1);
+                localStorage.setItem('adresFavoriler', JSON.stringify(adresFavoriler));
+                adresFavoriDoldur();
+                adresFavoriListesiniGuncelle();
+            }
+        }
+
+        function adresFavoriListesiniGuncelle() {
+            const container = document.getElementById('adresFavoriListesi');
+            
+            if (adresFavoriler.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h3>No favorite locations yet</h3>
+                        <p>Add frequently used locations here for quick access</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = adresFavoriler.map((adres, index) => `
+                <div class="calisan-card">
+                    <div class="calisan-info">
+                        <div class="calisan-avatar">📍</div>
+                        <div class="calisan-name">${adres}</div>
+                    </div>
+                    <button class="delete-btn" onclick="adresFavoriSil(${index})">Delete</button>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
